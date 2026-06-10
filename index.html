@@ -45,6 +45,7 @@
   }
   .score-correct { color: #2e7d32; }
   .score-wrong   { color: #c62828; }
+  .score-pct     { color: #1565c0; }
 
   /* 主區：題目左、鍵盤右 */
   .main-area {
@@ -173,6 +174,13 @@
     color: #555;
   }
 
+  .timer {
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: #555;
+  }
+  .timer span { color: #1565c0; }
+
   @keyframes popIn {
     from { opacity: 0; transform: scale(0.85); }
     to   { opacity: 1; transform: scale(1); }
@@ -184,9 +192,11 @@
 <div class="container">
   <div class="top-bar">
     <h1>99 乘法測驗</h1>
+    <div class="timer">本輪時間：<span id="timer">0:00</span></div>
     <div class="score-bar">
       <span class="score-correct">✓ 答對：<span id="correct-count">0</span></span>
       <span class="score-wrong">✗ 答錯：<span id="wrong-count">0</span></span>
+      <span class="score-pct">正確率：<span id="pct">－</span></span>
     </div>
   </div>
 
@@ -254,14 +264,40 @@
   let waitingNext = false;
   let wasCorrect = true;
 
+  let deck = [], deckIndex = 0;
+
+  let roundStart = Date.now();
+
+  function buildDeck() {
+    deck = [];
+    for (let i = 2; i <= 9; i++)
+      for (let j = 2; j <= 9; j++)
+        deck.push([i, j]);
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    deckIndex = 0;
+    roundStart = Date.now();
+  }
+
+  setInterval(() => {
+    const sec = Math.floor((Date.now() - roundStart) / 1000);
+    const m = Math.floor(sec / 60);
+    const s = String(sec % 60).padStart(2, '0');
+    document.getElementById('timer').textContent = `${m}:${s}`;
+  }, 1000);
+
   function newQuestion() {
-    a = Math.floor(Math.random() * 9) + 1;
-    b = Math.floor(Math.random() * 9) + 1;
+    if (deckIndex >= deck.length) buildDeck();
+    [a, b] = deck[deckIndex++];
     answer = '';
     updateDisplay();
     document.getElementById('question').textContent = `${a}  ×  ${b}  =`;
     waitingNext = false;
   }
+
+  buildDeck();
 
   function updateDisplay() {
     const el = document.getElementById('answer-display');
@@ -316,6 +352,7 @@
     }
 
     updateStreak();
+    updatePct();
     waitingNext = true;
 
     // 3秒後自動繼續
@@ -334,6 +371,12 @@
       updateDisplay();
       waitingNext = false;
     }
+  }
+
+  function updatePct() {
+    const total = correctCount + wrongCount;
+    const pct = total === 0 ? '－' : Math.round(correctCount / total * 100) + '%';
+    document.getElementById('pct').textContent = pct;
   }
 
   function updateStreak() {
