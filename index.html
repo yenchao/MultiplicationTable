@@ -45,7 +45,7 @@
   }
   .score-correct { color: #2e7d32; }
   .score-wrong   { color: #c62828; }
-  .score-pct     { color: #1565c0; }
+  .score-pct     { display: none; }
 
   /* 主區：題目左、鍵盤右 */
   .main-area {
@@ -175,11 +175,8 @@
   }
 
   .timer {
-    font-size: 1.2rem;
-    font-weight: bold;
-    color: #555;
+    display: none;
   }
-  .timer span { color: #1565c0; }
 
   @keyframes popIn {
     from { opacity: 0; transform: scale(0.85); }
