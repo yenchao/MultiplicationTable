@@ -178,6 +178,31 @@
     display: none;
   }
 
+  .mode-bar {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .mode-btn {
+    font-family: inherit;
+    font-size: 1.1rem;
+    font-weight: bold;
+    padding: 8px 20px;
+    border-radius: 20px;
+    border: 2px solid #90caf9;
+    background: #e3f2fd;
+    color: #0d47a1;
+    cursor: pointer;
+  }
+
+  .mode-btn.active {
+    background: linear-gradient(135deg, #66bb6a, #388e3c);
+    border-color: #2e7d32;
+    color: white;
+  }
+
   @keyframes popIn {
     from { opacity: 0; transform: scale(0.85); }
     to   { opacity: 1; transform: scale(1); }
@@ -188,13 +213,18 @@
 
 <div class="container">
   <div class="top-bar">
-    <h1>99 乘法測驗</h1>
+    <h1 id="title">99 乘法測驗</h1>
     <div class="timer">本輪時間：<span id="timer">0:00</span></div>
     <div class="score-bar">
       <span class="score-correct">✓ 答對：<span id="correct-count">0</span></span>
       <span class="score-wrong">✗ 答錯：<span id="wrong-count">0</span></span>
       <span class="score-pct">正確率：<span id="pct">－</span></span>
     </div>
+  </div>
+
+  <div class="mode-bar">
+    <button class="mode-btn active" id="mode-mul" onclick="setMode('mul')">✖️ 乘法</button>
+    <button class="mode-btn" id="mode-add" onclick="setMode('add')">➕ 加法</button>
   </div>
 
   <div class="main-area">
@@ -260,16 +290,42 @@
   let correctCount = 0, wrongCount = 0, streak = 0;
   let waitingNext = false;
   let wasCorrect = true;
+  let mode = 'mul';
 
   let deck = [], deckIndex = 0;
 
   let roundStart = Date.now();
 
+  function setMode(newMode) {
+    if (newMode === mode) return;
+    mode = newMode;
+    document.getElementById('mode-mul').classList.toggle('active', mode === 'mul');
+    document.getElementById('mode-add').classList.toggle('active', mode === 'add');
+    document.getElementById('title').textContent = mode === 'mul' ? '99 乘法測驗' : '加法測驗';
+
+    correctCount = 0;
+    wrongCount = 0;
+    streak = 0;
+    document.getElementById('correct-count').textContent = correctCount;
+    document.getElementById('wrong-count').textContent = wrongCount;
+    updateStreak();
+    updatePct();
+
+    buildDeck();
+    newQuestion();
+  }
+
   function buildDeck() {
     deck = [];
-    for (let i = 2; i <= 9; i++)
-      for (let j = 2; j <= 9; j++)
-        deck.push([i, j]);
+    if (mode === 'mul') {
+      for (let i = 2; i <= 9; i++)
+        for (let j = 2; j <= 9; j++)
+          deck.push([i, j]);
+    } else {
+      for (let i = 1; i <= 9; i++)
+        for (let j = 1; j <= 9; j++)
+          if (i + j <= 10) deck.push([i, j]);
+    }
     for (let i = deck.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [deck[i], deck[j]] = [deck[j], deck[i]];
@@ -290,7 +346,8 @@
     [a, b] = deck[deckIndex++];
     answer = '';
     updateDisplay();
-    document.getElementById('question').textContent = `${a}  ×  ${b}  =`;
+    const op = mode === 'mul' ? '×' : '+';
+    document.getElementById('question').textContent = `${a}  ${op}  ${b}  =`;
     waitingNext = false;
   }
 
@@ -325,7 +382,7 @@
   function submit() {
     if (answer === '') return;
     const userAns = parseInt(answer, 10);
-    const correct = a * b;
+    const correct = mode === 'mul' ? a * b : a + b;
     const overlay = document.getElementById('overlay');
     const resultText = document.getElementById('result-text');
     const resultImg  = document.getElementById('result-img');
