@@ -225,6 +225,7 @@
   <div class="mode-bar">
     <button class="mode-btn active" id="mode-mul" onclick="setMode('mul')">✖️ 乘法</button>
     <button class="mode-btn" id="mode-add" onclick="setMode('add')">➕ 加法</button>
+    <button class="mode-btn" id="mode-sub" onclick="setMode('sub')">➖ 減法</button>
   </div>
 
   <div class="main-area">
@@ -301,7 +302,9 @@
     mode = newMode;
     document.getElementById('mode-mul').classList.toggle('active', mode === 'mul');
     document.getElementById('mode-add').classList.toggle('active', mode === 'add');
-    document.getElementById('title').textContent = mode === 'mul' ? '99 乘法測驗' : '加法測驗';
+    document.getElementById('mode-sub').classList.toggle('active', mode === 'sub');
+    document.getElementById('title').textContent =
+      mode === 'mul' ? '99 乘法測驗' : mode === 'add' ? '加法測驗' : '減法測驗';
 
     correctCount = 0;
     wrongCount = 0;
@@ -321,10 +324,14 @@
       for (let i = 2; i <= 9; i++)
         for (let j = 2; j <= 9; j++)
           deck.push([i, j]);
-    } else {
+    } else if (mode === 'add') {
       for (let i = 1; i <= 9; i++)
         for (let j = 1; j <= 9; j++)
           if (i + j <= 10) deck.push([i, j]);
+    } else {
+      for (let i = 1; i <= 10; i++)
+        for (let j = 0; j <= i; j++)
+          deck.push([i, j]);
     }
     for (let i = deck.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -346,7 +353,7 @@
     [a, b] = deck[deckIndex++];
     answer = '';
     updateDisplay();
-    const op = mode === 'mul' ? '×' : '+';
+    const op = mode === 'mul' ? '×' : mode === 'add' ? '+' : '－';
     document.getElementById('question').textContent = `${a}  ${op}  ${b}  =`;
     waitingNext = false;
   }
@@ -382,7 +389,7 @@
   function submit() {
     if (answer === '') return;
     const userAns = parseInt(answer, 10);
-    const correct = mode === 'mul' ? a * b : a + b;
+    const correct = mode === 'mul' ? a * b : mode === 'add' ? a + b : a - b;
     const overlay = document.getElementById('overlay');
     const resultText = document.getElementById('result-text');
     const resultImg  = document.getElementById('result-img');
