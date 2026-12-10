@@ -103,6 +103,35 @@
     align-content: start;
   }
 
+  .choice-pad {
+    width: 300px;
+    flex-shrink: 0;
+    display: none;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    align-content: start;
+  }
+
+  .choice-btn {
+    background: #fff3e0;
+    border: 2px solid #ffb74d;
+    border-radius: 16px;
+    color: #e65100;
+    font-family: inherit;
+    font-size: 2rem;
+    font-weight: bold;
+    padding: 28px 8px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .choice-btn:active { background: #ffe0b2; transform: scale(0.95); }
+
+  .question.char-mode {
+    font-size: 7rem;
+    letter-spacing: 0;
+  }
+
   .key {
     background: #e3f2fd;
     border: 2px solid #90caf9;
@@ -226,6 +255,7 @@
     <button class="mode-btn active" id="mode-mul" onclick="setMode('mul')">✖️ 乘法</button>
     <button class="mode-btn" id="mode-add" onclick="setMode('add')">➕ 加法</button>
     <button class="mode-btn" id="mode-sub" onclick="setMode('sub')">➖ 減法</button>
+    <button class="mode-btn" id="mode-char" onclick="setMode('char')">📖 國字</button>
   </div>
 
   <div class="main-area">
@@ -235,7 +265,7 @@
       <div class="answer-display empty" id="answer-display">___</div>
     </div>
 
-    <div class="keypad">
+    <div class="keypad" id="keypad">
       <button class="key" onclick="pressKey('7')">7</button>
       <button class="key" onclick="pressKey('8')">8</button>
       <button class="key" onclick="pressKey('9')">9</button>
@@ -248,6 +278,13 @@
       <button class="key key-del" onclick="pressKey('del')">⌫</button>
       <button class="key" style="grid-column:span 2" onclick="pressKey('0')">0</button>
       <button class="key key-ok" onclick="pressKey('ok')">確 認</button>
+    </div>
+
+    <div class="choice-pad" id="choice-pad">
+      <button class="choice-btn" id="choice-0" onclick="submitChoice(0)"></button>
+      <button class="choice-btn" id="choice-1" onclick="submitChoice(1)"></button>
+      <button class="choice-btn" id="choice-2" onclick="submitChoice(2)"></button>
+      <button class="choice-btn" id="choice-3" onclick="submitChoice(3)"></button>
     </div>
   </div>
 </div>
@@ -287,7 +324,92 @@
     return arr[Math.floor(Math.random() * arr.length)];
   }
 
+  function shuffleArray(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  // 國小一年級上學期常見國字（注音測驗用）
+  const CHAR_LIST = [
+    { char: '一', zhuyin: 'ㄧ' },   { char: '二', zhuyin: 'ㄦˋ' },
+    { char: '三', zhuyin: 'ㄙㄢ' }, { char: '四', zhuyin: 'ㄙˋ' },
+    { char: '五', zhuyin: 'ㄨˇ' },  { char: '六', zhuyin: 'ㄌㄧㄡˋ' },
+    { char: '七', zhuyin: 'ㄑㄧ' }, { char: '八', zhuyin: 'ㄅㄚ' },
+    { char: '九', zhuyin: 'ㄐㄧㄡˇ' }, { char: '十', zhuyin: 'ㄕˊ' },
+    { char: '人', zhuyin: 'ㄖㄣˊ' }, { char: '口', zhuyin: 'ㄎㄡˇ' },
+    { char: '手', zhuyin: 'ㄕㄡˇ' }, { char: '大', zhuyin: 'ㄉㄚˋ' },
+    { char: '小', zhuyin: 'ㄒㄧㄠˇ' }, { char: '上', zhuyin: 'ㄕㄤˋ' },
+    { char: '下', zhuyin: 'ㄒㄧㄚˋ' }, { char: '中', zhuyin: 'ㄓㄨㄥ' },
+    { char: '天', zhuyin: 'ㄊㄧㄢ' }, { char: '地', zhuyin: 'ㄉㄧˋ' },
+    { char: '日', zhuyin: 'ㄖˋ' },   { char: '月', zhuyin: 'ㄩㄝˋ' },
+    { char: '水', zhuyin: 'ㄕㄨㄟˇ' }, { char: '火', zhuyin: 'ㄏㄨㄛˇ' },
+    { char: '山', zhuyin: 'ㄕㄢ' },  { char: '石', zhuyin: 'ㄕˊ' },
+    { char: '田', zhuyin: 'ㄊㄧㄢˊ' }, { char: '禾', zhuyin: 'ㄏㄜˊ' },
+    { char: '木', zhuyin: 'ㄇㄨˋ' }, { char: '林', zhuyin: 'ㄌㄧㄣˊ' },
+    { char: '森', zhuyin: 'ㄙㄣ' },  { char: '本', zhuyin: 'ㄅㄣˇ' },
+    { char: '米', zhuyin: 'ㄇㄧˇ' }, { char: '你', zhuyin: 'ㄋㄧˇ' },
+    { char: '我', zhuyin: 'ㄨㄛˇ' }, { char: '他', zhuyin: 'ㄊㄚ' },
+    { char: '爸', zhuyin: 'ㄅㄚˋ' }, { char: '媽', zhuyin: 'ㄇㄚ' },
+    { char: '哥', zhuyin: 'ㄍㄜ' },  { char: '弟', zhuyin: 'ㄉㄧˋ' },
+    { char: '妹', zhuyin: 'ㄇㄟˋ' }, { char: '姐', zhuyin: 'ㄐㄧㄝˇ' },
+    { char: '牛', zhuyin: 'ㄋㄧㄡˊ' }, { char: '羊', zhuyin: 'ㄧㄤˊ' },
+    { char: '馬', zhuyin: 'ㄇㄚˇ' }, { char: '鳥', zhuyin: 'ㄋㄧㄠˇ' },
+    { char: '魚', zhuyin: 'ㄩˊ' },  { char: '花', zhuyin: 'ㄏㄨㄚ' },
+    { char: '草', zhuyin: 'ㄘㄠˇ' }, { char: '目', zhuyin: 'ㄇㄨˋ' },
+    { char: '心', zhuyin: 'ㄒㄧㄣ' }, { char: '力', zhuyin: 'ㄌㄧˋ' },
+    { char: '耳', zhuyin: 'ㄦˇ' },  { char: '走', zhuyin: 'ㄗㄡˇ' },
+    { char: '看', zhuyin: 'ㄎㄢˋ' }, { char: '聽', zhuyin: 'ㄊㄧㄥ' },
+    { char: '說', zhuyin: 'ㄕㄨㄛ' }, { char: '吃', zhuyin: 'ㄔ' },
+    { char: '喝', zhuyin: 'ㄏㄜ' },  { char: '門', zhuyin: 'ㄇㄣˊ' },
+    { char: '入', zhuyin: 'ㄖㄨˋ' }, { char: '出', zhuyin: 'ㄔㄨ' },
+    { char: '好', zhuyin: 'ㄏㄠˇ' }, { char: '多', zhuyin: 'ㄉㄨㄛ' },
+    { char: '少', zhuyin: 'ㄕㄠˇ' }, { char: '高', zhuyin: 'ㄍㄠ' },
+
+    { char: '子', zhuyin: 'ㄗˇ' },  { char: '女', zhuyin: 'ㄋㄩˇ' },
+    { char: '男', zhuyin: 'ㄋㄢˊ' }, { char: '友', zhuyin: 'ㄧㄡˇ' },
+    { char: '老', zhuyin: 'ㄌㄠˇ' }, { char: '師', zhuyin: 'ㄕ' },
+    { char: '學', zhuyin: 'ㄒㄩㄝˊ' }, { char: '校', zhuyin: 'ㄒㄧㄠˋ' },
+    { char: '生', zhuyin: 'ㄕㄥ' },  { char: '同', zhuyin: 'ㄊㄨㄥˊ' },
+    { char: '在', zhuyin: 'ㄗㄞˋ' }, { char: '是', zhuyin: 'ㄕˋ' },
+    { char: '的', zhuyin: 'ㄉㄜ' },  { char: '了', zhuyin: 'ㄌㄜ' },
+    { char: '也', zhuyin: 'ㄧㄝˇ' }, { char: '都', zhuyin: 'ㄉㄡ' },
+    { char: '很', zhuyin: 'ㄏㄣˇ' }, { char: '太', zhuyin: 'ㄊㄞˋ' },
+    { char: '去', zhuyin: 'ㄑㄩˋ' }, { char: '來', zhuyin: 'ㄌㄞˊ' },
+    { char: '到', zhuyin: 'ㄉㄠˋ' }, { char: '和', zhuyin: 'ㄏㄜˊ' },
+    { char: '會', zhuyin: 'ㄏㄨㄟˋ' }, { char: '有', zhuyin: 'ㄧㄡˇ' },
+    { char: '沒', zhuyin: 'ㄇㄟˊ' }, { char: '要', zhuyin: 'ㄧㄠˋ' },
+    { char: '可', zhuyin: 'ㄎㄜˇ' }, { char: '以', zhuyin: 'ㄧˇ' },
+    { char: '這', zhuyin: 'ㄓㄜˋ' }, { char: '那', zhuyin: 'ㄋㄚˋ' },
+    { char: '什', zhuyin: 'ㄕㄣˊ' }, { char: '麼', zhuyin: 'ㄇㄜ' },
+    { char: '玩', zhuyin: 'ㄨㄢˊ' }, { char: '笑', zhuyin: 'ㄒㄧㄠˋ' },
+    { char: '哭', zhuyin: 'ㄎㄨ' },  { char: '坐', zhuyin: 'ㄗㄨㄛˋ' },
+    { char: '站', zhuyin: 'ㄓㄢˋ' }, { char: '跑', zhuyin: 'ㄆㄠˇ' },
+    { char: '跳', zhuyin: 'ㄊㄧㄠˋ' }, { char: '飛', zhuyin: 'ㄈㄟ' },
+    { char: '游', zhuyin: 'ㄧㄡˊ' }, { char: '睡', zhuyin: 'ㄕㄨㄟˋ' },
+    { char: '洗', zhuyin: 'ㄒㄧˇ' }, { char: '穿', zhuyin: 'ㄔㄨㄢ' },
+    { char: '買', zhuyin: 'ㄇㄞˇ' }, { char: '賣', zhuyin: 'ㄇㄞˋ' },
+    { char: '開', zhuyin: 'ㄎㄞ' },  { char: '關', zhuyin: 'ㄍㄨㄢ' },
+    { char: '明', zhuyin: 'ㄇㄧㄥˊ' }, { char: '亮', zhuyin: 'ㄌㄧㄤˋ' },
+    { char: '星', zhuyin: 'ㄒㄧㄥ' }, { char: '雲', zhuyin: 'ㄩㄣˊ' },
+    { char: '雨', zhuyin: 'ㄩˇ' },  { char: '風', zhuyin: 'ㄈㄥ' },
+    { char: '雪', zhuyin: 'ㄒㄩㄝˇ' }, { char: '紅', zhuyin: 'ㄏㄨㄥˊ' },
+    { char: '黃', zhuyin: 'ㄏㄨㄤˊ' }, { char: '藍', zhuyin: 'ㄌㄢˊ' },
+    { char: '綠', zhuyin: 'ㄌㄩˋ' }, { char: '白', zhuyin: 'ㄅㄞˊ' },
+    { char: '黑', zhuyin: 'ㄏㄟ' },  { char: '色', zhuyin: 'ㄙㄜˋ' },
+    { char: '左', zhuyin: 'ㄗㄨㄛˇ' }, { char: '右', zhuyin: 'ㄧㄡˋ' },
+    { char: '前', zhuyin: 'ㄑㄧㄢˊ' }, { char: '後', zhuyin: 'ㄏㄡˋ' },
+    { char: '裡', zhuyin: 'ㄌㄧˇ' }, { char: '外', zhuyin: 'ㄨㄞˋ' },
+    { char: '家', zhuyin: 'ㄐㄧㄚ' }, { char: '書', zhuyin: 'ㄕㄨ' },
+    { char: '桌', zhuyin: 'ㄓㄨㄛ' }, { char: '椅', zhuyin: 'ㄧˇ' },
+    { char: '床', zhuyin: 'ㄔㄨㄤˊ' }, { char: '筆', zhuyin: 'ㄅㄧˇ' },
+    { char: '紙', zhuyin: 'ㄓˇ' },
+  ];
+
   let a = 1, b = 1, answer = '';
+  let currentWord = null;
   let correctCount = 0, wrongCount = 0, streak = 0;
   let waitingNext = false;
   let wasCorrect = true;
@@ -303,8 +425,15 @@
     document.getElementById('mode-mul').classList.toggle('active', mode === 'mul');
     document.getElementById('mode-add').classList.toggle('active', mode === 'add');
     document.getElementById('mode-sub').classList.toggle('active', mode === 'sub');
+    document.getElementById('mode-char').classList.toggle('active', mode === 'char');
     document.getElementById('title').textContent =
-      mode === 'mul' ? '99 乘法測驗' : mode === 'add' ? '加法測驗' : '減法測驗';
+      mode === 'mul' ? '99 乘法測驗' : mode === 'add' ? '加法測驗' :
+      mode === 'sub' ? '減法測驗' : '國字測驗';
+
+    document.getElementById('keypad').style.display = mode === 'char' ? 'none' : 'grid';
+    document.getElementById('choice-pad').style.display = mode === 'char' ? 'grid' : 'none';
+    document.getElementById('answer-display').style.display = mode === 'char' ? 'none' : 'block';
+    document.getElementById('question').classList.toggle('char-mode', mode === 'char');
 
     correctCount = 0;
     wrongCount = 0;
@@ -328,15 +457,14 @@
       for (let i = 1; i <= 9; i++)
         for (let j = 1; j <= 9; j++)
           if (i + j <= 10) deck.push([i, j]);
-    } else {
+    } else if (mode === 'sub') {
       for (let i = 1; i <= 10; i++)
         for (let j = 0; j <= i; j++)
           deck.push([i, j]);
+    } else {
+      deck = CHAR_LIST.slice();
     }
-    for (let i = deck.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [deck[i], deck[j]] = [deck[j], deck[i]];
-    }
+    shuffleArray(deck);
     deckIndex = 0;
     roundStart = Date.now();
   }
@@ -350,12 +478,33 @@
 
   function newQuestion() {
     if (deckIndex >= deck.length) buildDeck();
-    [a, b] = deck[deckIndex++];
-    answer = '';
-    updateDisplay();
-    const op = mode === 'mul' ? '×' : mode === 'add' ? '+' : '－';
-    document.getElementById('question').textContent = `${a}  ${op}  ${b}  =`;
+    if (mode === 'char') {
+      currentWord = deck[deckIndex++];
+      document.getElementById('question').textContent = currentWord.char;
+      renderChoices();
+    } else {
+      [a, b] = deck[deckIndex++];
+      answer = '';
+      updateDisplay();
+      const op = mode === 'mul' ? '×' : mode === 'add' ? '+' : '－';
+      document.getElementById('question').textContent = `${a}  ${op}  ${b}  =`;
+    }
     waitingNext = false;
+  }
+
+  function buildChoices(correctWord) {
+    const pool = shuffleArray(CHAR_LIST.filter(w => w.zhuyin !== correctWord.zhuyin));
+    const wrongs = pool.slice(0, 3).map(w => w.zhuyin);
+    return shuffleArray([correctWord.zhuyin, ...wrongs]);
+  }
+
+  function renderChoices() {
+    const choices = buildChoices(currentWord);
+    for (let i = 0; i < 4; i++) {
+      const btn = document.getElementById('choice-' + i);
+      btn.textContent = choices[i];
+      btn.dataset.value = choices[i];
+    }
   }
 
   buildDeck();
@@ -390,11 +539,21 @@
     if (answer === '') return;
     const userAns = parseInt(answer, 10);
     const correct = mode === 'mul' ? a * b : mode === 'add' ? a + b : a - b;
+    showResult(userAns === correct);
+  }
+
+  function submitChoice(i) {
+    if (waitingNext) { nextQuestion(); return; }
+    const chosen = document.getElementById('choice-' + i).dataset.value;
+    showResult(chosen === currentWord.zhuyin);
+  }
+
+  function showResult(isCorrect) {
     const overlay = document.getElementById('overlay');
     const resultText = document.getElementById('result-text');
     const resultImg  = document.getElementById('result-img');
 
-    if (userAns === correct) {
+    if (isCorrect) {
       correctCount++;
       streak++;
       document.getElementById('correct-count').textContent = correctCount;
@@ -427,6 +586,8 @@
     document.getElementById('overlay').className = 'overlay hidden';
     if (wasCorrect) {
       newQuestion();
+    } else if (mode === 'char') {
+      waitingNext = false;
     } else {
       answer = '';
       updateDisplay();
