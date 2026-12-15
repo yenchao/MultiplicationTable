@@ -124,6 +124,28 @@
     cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .zy-wrap {
+    position: relative;
+    display: inline-flex;
+    padding-right: 28px;
+  }
+  .zy-base {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    letter-spacing: 4px;
+  }
+  .zy-tone {
+    position: absolute;
+    top: 50%;
+    right: -2px;
+    transform: translateY(-50%);
+    font-size: 3rem;
+    line-height: 1;
   }
   .choice-btn:active { background: #ffe0b2; transform: scale(0.95); }
 
@@ -498,11 +520,21 @@
     return shuffleArray([correctWord.zhuyin, ...wrongs]);
   }
 
+  const TONE_MARKS = ['ˊ', 'ˇ', 'ˋ'];
+
+  function renderZhuyinHtml(z) {
+    const last = z[z.length - 1];
+    const hasTone = TONE_MARKS.includes(last);
+    const base = hasTone ? z.slice(0, -1) : z;
+    const tone = hasTone ? last : '';
+    return `<span class="zy-wrap"><span class="zy-base">${base}</span>${tone ? `<span class="zy-tone">${tone}</span>` : ''}</span>`;
+  }
+
   function renderChoices() {
     const choices = buildChoices(currentWord);
     for (let i = 0; i < 4; i++) {
       const btn = document.getElementById('choice-' + i);
-      btn.textContent = choices[i];
+      btn.innerHTML = renderZhuyinHtml(choices[i]);
       btn.dataset.value = choices[i];
     }
   }
