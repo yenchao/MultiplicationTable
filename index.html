@@ -147,6 +147,25 @@
     font-size: 3rem;
     line-height: 1;
   }
+  .zy-slash {
+    position: absolute;
+    top: 50%;
+    right: 4px;
+    width: 7px;
+    height: 32px;
+    background: currentColor;
+    border-radius: 4px;
+  }
+  .zy-slash-2 { transform: translateY(-50%) rotate(32deg); }
+  .zy-slash-4 { transform: translateY(-50%) rotate(-32deg); }
+  .zy-neutral {
+    position: absolute;
+    top: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 1.8rem;
+    line-height: 1;
+  }
   .choice-btn:active { background: #ffe0b2; transform: scale(0.95); }
 
   .question.char-mode {
@@ -396,7 +415,7 @@
     { char: '學', zhuyin: 'ㄒㄩㄝˊ' }, { char: '校', zhuyin: 'ㄒㄧㄠˋ' },
     { char: '生', zhuyin: 'ㄕㄥ' },  { char: '同', zhuyin: 'ㄊㄨㄥˊ' },
     { char: '在', zhuyin: 'ㄗㄞˋ' }, { char: '是', zhuyin: 'ㄕˋ' },
-    { char: '的', zhuyin: 'ㄉㄜ' },  { char: '了', zhuyin: 'ㄌㄜ' },
+    { char: '的', zhuyin: '˙ㄉㄜ' },  { char: '了', zhuyin: '˙ㄌㄜ' },
     { char: '也', zhuyin: 'ㄧㄝˇ' }, { char: '都', zhuyin: 'ㄉㄡ' },
     { char: '很', zhuyin: 'ㄏㄣˇ' }, { char: '太', zhuyin: 'ㄊㄞˋ' },
     { char: '去', zhuyin: 'ㄑㄩˋ' }, { char: '來', zhuyin: 'ㄌㄞˊ' },
@@ -405,7 +424,7 @@
     { char: '沒', zhuyin: 'ㄇㄟˊ' }, { char: '要', zhuyin: 'ㄧㄠˋ' },
     { char: '可', zhuyin: 'ㄎㄜˇ' }, { char: '以', zhuyin: 'ㄧˇ' },
     { char: '這', zhuyin: 'ㄓㄜˋ' }, { char: '那', zhuyin: 'ㄋㄚˋ' },
-    { char: '什', zhuyin: 'ㄕㄣˊ' }, { char: '麼', zhuyin: 'ㄇㄜ' },
+    { char: '什', zhuyin: 'ㄕㄣˊ' }, { char: '麼', zhuyin: '˙ㄇㄜ' },
     { char: '玩', zhuyin: 'ㄨㄢˊ' }, { char: '笑', zhuyin: 'ㄒㄧㄠˋ' },
     { char: '哭', zhuyin: 'ㄎㄨ' },  { char: '坐', zhuyin: 'ㄗㄨㄛˋ' },
     { char: '站', zhuyin: 'ㄓㄢˋ' }, { char: '跑', zhuyin: 'ㄆㄠˇ' },
@@ -438,12 +457,14 @@
   let mode = 'mul';
 
   let deck = [], deckIndex = 0;
+  let lastItemKey = null;
 
   let roundStart = Date.now();
 
   function setMode(newMode) {
     if (newMode === mode) return;
     mode = newMode;
+    lastItemKey = null;
     document.getElementById('mode-mul').classList.toggle('active', mode === 'mul');
     document.getElementById('mode-add').classList.toggle('active', mode === 'add');
     document.getElementById('mode-sub').classList.toggle('active', mode === 'sub');
@@ -487,8 +508,16 @@
       deck = CHAR_LIST.slice();
     }
     shuffleArray(deck);
+    if (deck.length > 1 && lastItemKey !== null && itemKey(deck[0]) === lastItemKey) {
+      const swapIdx = 1 + Math.floor(Math.random() * (deck.length - 1));
+      [deck[0], deck[swapIdx]] = [deck[swapIdx], deck[0]];
+    }
     deckIndex = 0;
     roundStart = Date.now();
+  }
+
+  function itemKey(item) {
+    return mode === 'char' ? item.char : item.join(',');
   }
 
   setInterval(() => {
@@ -500,12 +529,14 @@
 
   function newQuestion() {
     if (deckIndex >= deck.length) buildDeck();
+    const item = deck[deckIndex++];
+    lastItemKey = itemKey(item);
     if (mode === 'char') {
-      currentWord = deck[deckIndex++];
+      currentWord = item;
       document.getElementById('question').textContent = currentWord.char;
       renderChoices();
     } else {
-      [a, b] = deck[deckIndex++];
+      [a, b] = item;
       answer = '';
       updateDisplay();
       const op = mode === 'mul' ? '×' : mode === 'add' ? '+' : '－';
@@ -523,11 +554,17 @@
   const TONE_MARKS = ['ˊ', 'ˇ', 'ˋ'];
 
   function renderZhuyinHtml(z) {
-    const last = z[z.length - 1];
+    const hasNeutral = z[0] === '˙';
+    const rest = hasNeutral ? z.slice(1) : z;
+    const last = rest[rest.length - 1];
     const hasTone = TONE_MARKS.includes(last);
-    const base = hasTone ? z.slice(0, -1) : z;
+    const base = hasTone ? rest.slice(0, -1) : rest;
     const tone = hasTone ? last : '';
-    return `<span class="zy-wrap"><span class="zy-base">${base}</span>${tone ? `<span class="zy-tone">${tone}</span>` : ''}</span>`;
+    let toneHtml = '';
+    if (tone === 'ˊ') toneHtml = '<span class="zy-slash zy-slash-2"></span>';
+    else if (tone === 'ˋ') toneHtml = '<span class="zy-slash zy-slash-4"></span>';
+    else if (tone === 'ˇ') toneHtml = '<span class="zy-tone">ˇ</span>';
+    return `<span class="zy-wrap">${hasNeutral ? '<span class="zy-neutral">˙</span>' : ''}<span class="zy-base">${base}</span>${toneHtml}</span>`;
   }
 
   function renderChoices() {
